@@ -7,6 +7,9 @@ create table if not exists users (
   email_verified boolean not null default false,
   created_at timestamptz not null
 );
+-- Wrong-password counter and the lock (added later, so an existing database gets the columns too)
+alter table users add column if not exists failed_logins integer not null default 0;
+alter table users add column if not exists locked_until timestamptz;
 
 create table if not exists otp_codes (
   id text primary key,

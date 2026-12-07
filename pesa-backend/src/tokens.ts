@@ -20,6 +20,32 @@ export function verifyAccess(cfg: Config, token: string): string {
   }
 }
 
+// ---- Reset ticket: given after the emailed code is verified, needed to set the new password ----
+// Signed with OTP_SECRET (access tokens use JWT_SECRET), so a ticket can never be used as an access token or the other way round.
+// "pv" is a fingerprint of the current password hash: once the password changes the ticket stops matching, so it works only once.
+const RESET_TTL_SECONDS = 10 * 60;
+const pwFingerprint = (passwordHash: string) => sha256(passwordHash).slice(0, 16);
+
+// `now` comes from the app's clock (not the machine's), so tests can move time forward
+export function signResetTicket(cfg: Config, userId: string, passwordHash: string, now: Date): string {
+  return jwt.sign({ pv: pwFingerprint(passwordHash), iat: Math.floor(now.getTime() / 1000) }, cfg.otpSecret, {
+    subject: userId, audience: "pwd-reset", expiresIn: RESET_TTL_SECONDS, algorithm: "HS256",
+  });
+}
+
+// Returns the user id the ticket was issued for, and the fingerprint it carries
+export function readResetTicket(cfg: Config, ticket: string, now: Date): { userId: string; pv: string } {
+  try {
+    const p = jwt.verify(ticket, cfg.otpSecret, { algorithms: ["HS256"], audience: "pwd-reset", clockTimestamp: Math.floor(now.getTime() / 1000) });
+    if (typeof p === "string" || !p.sub || typeof p.pv !== "string") throw new Error("bad ticket");
+    return { userId: p.sub, pv: p.pv };
+  } catch {
+    throw new AppError(400, "This reset has expired. Ask for a new code", "reset_expired");
+  }
+}
+
+export const resetTicketMatches = (ticket: { pv: string }, passwordHash: string) => ticket.pv === pwFingerprint(passwordHash);
+
 export type TokenPair = { accessToken: string; refreshToken: string; expiresIn: number };
 
 export async function startSession(db: Db, cfg: Config, userId: string, now: Date): Promise<TokenPair> {

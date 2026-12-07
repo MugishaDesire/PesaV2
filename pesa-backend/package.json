@@ -8,6 +8,7 @@
     "start": "node dist/server.js",
     "build": "tsc -p .",
     "migrate": "tsx src/migrate.ts",
+    "check:history": "tsx src/checkHistory.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc -p . --noEmit"
   },

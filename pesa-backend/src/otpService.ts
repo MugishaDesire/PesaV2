@@ -54,7 +54,11 @@ export async function checkOtp(
     throw new AppError(429, "Too many wrong codes. Ask for a new code", "otp_locked");
   }
   await db.query("update otp_codes set attempts = attempts + 1 where id = $1", [row.id]);
-  if (!sameHash(row.code_hash, hashCode(cfg, userId, purpose, code))) throw bad();
+  if (!sameHash(row.code_hash, hashCode(cfg, userId, purpose, code))) {
+    // That was the last allowed try: say so now, so the user knows to ask for a new code instead of guessing again
+    if (row.attempts + 1 >= cfg.otpMaxAttempts) throw new AppError(429, "Too many wrong codes. Ask for a new code", "otp_locked");
+    throw bad();
+  }
   await db.query("update otp_codes set consumed_at = $1 where id = $2", [now, row.id]);
 }
 

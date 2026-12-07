@@ -121,14 +121,16 @@ describe("login + OTP", () => {
     assert.equal((await api("/auth/otp/verify", { email: "ann@example.com", code })).status, 400);
   });
 
-  it("a wrong code is refused and the code locks after 5 tries", async () => {
+  it("a wrong code is refused and the code locks after 3 tries", async () => {
     advance(60 * 1000);
     await api("/auth/login", { email: "ann@example.com", password: "secret123" });
     const real = lastCode();
     const wrong = real === "000000" ? "111111" : "000000";
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 2; i++) {
       assert.equal((await api("/auth/otp/verify", { email: "ann@example.com", code: wrong })).status, 400);
     }
+    // the third wrong try already says the code is locked
+    assert.equal((await api("/auth/otp/verify", { email: "ann@example.com", code: wrong })).body.error.code, "otp_locked");
     const locked = await api("/auth/otp/verify", { email: "ann@example.com", code: real });
     assert.equal(locked.status, 429);
     assert.equal(locked.body.error.code, "otp_locked");

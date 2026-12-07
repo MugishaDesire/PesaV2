@@ -9,6 +9,8 @@ export type Config = {
   otpTtlMs: number;
   otpMaxAttempts: number;
   otpResendMs: number; // minimum gap between two codes for the same user
+  loginMaxFails: number; // wrong passwords in a row before the account is locked
+  loginLockMs: number; // how long the lock lasts
   accessTtlSeconds: number;
   refreshTtlMs: number;
   corsOrigins: string[];
@@ -40,8 +42,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     otpDevCode: devCode,
     otpLength: 6,
     otpTtlMs: 10 * 60 * 1000,
-    otpMaxAttempts: 5,
+    otpMaxAttempts: Number(env.OTP_MAX_ATTEMPTS ?? 3), // wrong tries per code (login and reset), then the code is dead
     otpResendMs: 45 * 1000, // same as the 45 s countdown in the app
+    loginMaxFails: Number(env.LOGIN_MAX_FAILS ?? 3),
+    loginLockMs: Number(env.LOGIN_LOCK_MINUTES ?? 15) * 60 * 1000,
     accessTtlSeconds: 15 * 60,
     refreshTtlMs: 30 * 24 * 60 * 60 * 1000,
     corsOrigins: (env.CORS_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),

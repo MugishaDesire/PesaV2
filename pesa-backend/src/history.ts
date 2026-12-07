@@ -1,7 +1,3 @@
-// History: every month keeps its own plan, budgets and expenses, so every month has its own report.
-//   GET /history          -> { months: ["2026-12", "2026-11", ...] }   months that have data, newest first (always includes this month)
-//   GET /history/:month   -> { month, isCurrent, plan, budgets, expenses }   everything the Reports page needs for that month
-// Read-only. Past months can be looked at but never changed from here.
 import { Router } from "express";
 import type { Config } from "./config.js";
 import type { Db } from "./db.js";
